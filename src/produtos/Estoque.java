@@ -1,37 +1,40 @@
 package produtos;
 
-import java.util.ArrayList;
-import java.util.List;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 public class Estoque {
-    private List<Produto> produtos = new ArrayList<>();
+    private final Map<Integer, Produto> produtos = new LinkedHashMap<>();
 
-    public void adicionarProduto(Produto produto) throws ProdutoJaExisteException {
-        if (produto == null || produto.getNomeDoProduto() == null || produto.getPrecoDoProduto() == null) {
-            throw new IllegalArgumentException("Erro: entrada vazia");
+    public void adicionarProduto(Produto produto) {
+        if (produto == null) {
+            throw new IllegalArgumentException("Produto inválido.");
         }
-
-        if (produto.getPrecoDoProduto() <= 0) {
-            throw new IllegalArgumentException("Erro: preço negativo ou igual a 0");
+        if (produtos.containsKey(produto.getId())) {
+            throw new IllegalArgumentException("Já existe produto com esse ID.");
         }
-
-        for (Produto produtoExistente : produtos) {
-            if (produtoExistente.getNomeDoProduto().equals(produto.getNomeDoProduto())) {
-                throw new ProdutoJaExisteException("Erro: Produto já existente");
-            }
-        }
-
-        produtos.add(produto);
+        produtos.put(produto.getId(), produto);
     }
 
-    public List<Produto> getProdutos() {
-        return produtos;
+    public Produto buscarProduto(int id) {
+        return produtos.get(id);
     }
 
-    @Override
-    public String toString() {
-        return "Estoque{" +
-                "produtos=" + produtos +
-                '}';
+    public Produto removerProduto(int id) {
+        return produtos.remove(id);
+    }
+
+    public Collection<Produto> listarProdutos() {
+        return Collections.unmodifiableCollection(produtos.values());
+    }
+
+    public boolean estaVazio() {
+        return produtos.isEmpty();
+    }
+
+    public boolean contemProduto(int id) {
+        return produtos.containsKey(id);
     }
 }
