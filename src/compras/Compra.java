@@ -2,18 +2,19 @@ package compras;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.Collections;
-import java.util.LinkedHashMap;
-import java.util.Map;
+import java.util.List;
 
 import produtos.Produto;
 import usuarios.Usuario;
 
 public class Compra {
-    private final int id;
-    private final Usuario cliente;
-    private final LocalDateTime data;
-    private final Map<Produto, Integer> itens = new LinkedHashMap<>();
+    private int id;
+    private Usuario cliente;
+    private LocalDateTime data;
+    // Composição: os itens pertencem à compra e são criados por ela.
+    private List<ItemCompra> itens = new ArrayList<ItemCompra>();
     private BigDecimal total = BigDecimal.ZERO;
 
     public Compra(int id, Usuario cliente) {
@@ -34,7 +35,12 @@ public class Compra {
         }
 
         produto.retirarEstoque(quantidade);
-        itens.merge(produto, quantidade, Integer::sum);
+        ItemCompra itemExistente = buscarItem(produto);
+        if (itemExistente == null) {
+            itens.add(new ItemCompra(produto, quantidade));
+        } else {
+            itemExistente.adicionarQuantidade(quantidade);
+        }
         total = total.add(produto.getPreco().multiply(BigDecimal.valueOf(quantidade)));
     }
 
@@ -50,8 +56,17 @@ public class Compra {
         return data;
     }
 
-    public Map<Produto, Integer> getItens() {
-        return Collections.unmodifiableMap(itens);
+    public List<ItemCompra> getItens() {
+        return Collections.unmodifiableList(new ArrayList<ItemCompra>(itens));
+    }
+
+    private ItemCompra buscarItem(Produto produto) {
+        for (ItemCompra item : itens) {
+            if (item.getProduto() == produto) {
+                return item;
+            }
+        }
+        return null;
     }
 
     public BigDecimal getTotal() {

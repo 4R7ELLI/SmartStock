@@ -9,6 +9,10 @@ import usuarios.Autenticacao;
 
 public class Main {
     public static void main(String[] args) {
+        new Main().iniciar();
+    }
+
+    public void iniciar() {
         Scanner scanner = new Scanner(System.in);
 
         Autenticacao autenticacao = new Autenticacao();

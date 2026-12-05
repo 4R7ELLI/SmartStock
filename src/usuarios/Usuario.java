@@ -49,7 +49,7 @@ public class Usuario {
     }
 
     public boolean isAdministrador() {
-        return this instanceof Administrador;
+        return false;
     }
 
     @Override

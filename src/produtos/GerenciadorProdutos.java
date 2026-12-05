@@ -1,10 +1,10 @@
 package produtos;
 
 import java.math.BigDecimal;
-import java.util.Collection;
+import java.util.List;
 
 public class GerenciadorProdutos {
-    private final Estoque estoque;
+    private Estoque estoque;
     private int proximoId = 1;
 
     public GerenciadorProdutos() {
@@ -53,7 +53,7 @@ public class GerenciadorProdutos {
         return estoque.buscarProduto(id);
     }
 
-    public Collection<Produto> listarProdutos() {
+    public List<Produto> listarProdutos() {
         return estoque.listarProdutos();
     }
 

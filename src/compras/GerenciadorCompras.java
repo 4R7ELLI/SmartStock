@@ -9,8 +9,8 @@ import produtos.Produto;
 import usuarios.Usuario;
 
 public class GerenciadorCompras {
-    private final List<Compra> compras = new ArrayList<>();
-    private final GerenciadorProdutos gerenciadorProdutos;
+    private List<Compra> compras = new ArrayList<Compra>();
+    private GerenciadorProdutos gerenciadorProdutos;
     private int proximoId = 1;
 
     public GerenciadorCompras(GerenciadorProdutos gerenciadorProdutos) {

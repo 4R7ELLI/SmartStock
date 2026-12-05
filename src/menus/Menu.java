@@ -11,10 +11,10 @@ import usuarios.Autenticacao;
 import usuarios.Usuario;
 
 public class Menu {
-    private final Scanner scanner;
-    private final Autenticacao autenticacao;
-    private final GerenciadorProdutos produtos;
-    private final GerenciadorCompras compras;
+    private Scanner scanner;
+    private Autenticacao autenticacao;
+    private GerenciadorProdutos produtos;
+    private GerenciadorCompras compras;
 
     public Menu(Scanner scanner, Autenticacao autenticacao,
                 GerenciadorProdutos produtos, GerenciadorCompras compras) {
@@ -141,8 +141,9 @@ public class Menu {
                         System.out.println("Compra realizada. Total: R$ " + compra.getTotal());
                         break;
                     case 3:
-                        compras.listarComprasDoCliente(cliente)
-                                .forEach(System.out::println);
+                        for (Compra compraCliente : compras.listarComprasDoCliente(cliente)) {
+                            System.out.println(compraCliente);
+                        }
                         break;
                     case 0:
                         voltar = true;
@@ -193,7 +194,9 @@ public class Menu {
             System.out.println("Nenhum produto cadastrado.");
             return;
         }
-        produtos.listarProdutos().forEach(System.out::println);
+        for (Produto produto : produtos.listarProdutos()) {
+            System.out.println(produto);
+        }
     }
 
     private String lerTexto(String mensagem) {
