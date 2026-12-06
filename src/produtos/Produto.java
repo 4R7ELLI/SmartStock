@@ -1,16 +1,14 @@
 package produtos;
 
-import java.math.BigDecimal;
-
 public class Produto {
     private int id;
     private String nome;
     private String descricao;
-    private BigDecimal preco;
+    private double preco;
     private int quantidadeEstoque;
 
     public Produto(int id, String nome, String descricao,
-                   BigDecimal preco, int quantidadeEstoque) {
+                   double preco, int quantidadeEstoque) {
         setId(id);
         setNome(nome);
         setDescricao(descricao);
@@ -18,7 +16,7 @@ public class Produto {
         setQuantidadeEstoque(quantidadeEstoque);
     }
 
-    public Produto(int id, String nome, BigDecimal preco, int quantidadeEstoque) {
+    public Produto(int id, String nome, double preco, int quantidadeEstoque) {
         this(id, nome, "", preco, quantidadeEstoque);
     }
 
@@ -49,15 +47,19 @@ public class Produto {
     }
 
     public void setDescricao(String descricao) {
-        this.descricao = descricao == null ? "" : descricao.trim();
+        if (descricao == null) {
+            this.descricao = "";
+        } else {
+            this.descricao = descricao.trim();
+        }
     }
 
-    public BigDecimal getPreco() {
+    public double getPreco() {
         return preco;
     }
 
-    public void setPreco(BigDecimal preco) {
-        if (preco == null || preco.compareTo(BigDecimal.ZERO) <= 0) {
+    public void setPreco(double preco) {
+        if (preco <= 0) {
             throw new IllegalArgumentException("O preço deve ser maior que zero.");
         }
         this.preco = preco;
@@ -92,11 +94,27 @@ public class Produto {
         quantidadeEstoque += quantidade;
     }
 
+    // Dois produtos são iguais quando têm o mesmo nome.
+    @Override
+    public boolean equals(Object obj) {
+        if (this == obj) {
+            return true;
+        }
+        if (obj == null || getClass() != obj.getClass()) {
+            return false;
+        }
+        Produto outro = (Produto) obj;
+        return nome.equalsIgnoreCase(outro.nome);
+    }
+
+    @Override
+    public int hashCode() {
+        return nome.toLowerCase().hashCode();
+    }
+
     @Override
     public String toString() {
-        return String.format(
-                "ID: %d | %s | %s | R$ %.2f | Estoque: %d",
-                id, nome, descricao, preco, quantidadeEstoque
-        );
+        return "ID: " + id + " | " + nome + " | " + descricao
+                + " | R$ " + preco + " | Estoque: " + quantidadeEstoque;
     }
 }

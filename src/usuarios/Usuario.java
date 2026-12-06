@@ -27,7 +27,8 @@ public class Usuario {
     }
 
     public void setEmail(String email) {
-        if (email == null || !email.matches("^[\\w.+-]+@[\\w.-]+\\.[A-Za-z]{2,}$")) {
+        if (email == null || !email.contains("@") || !email.contains(".")
+                || email.contains(" ")) {
             throw new IllegalArgumentException("Informe um e-mail válido.");
         }
         this.email = email.trim().toLowerCase();
@@ -51,7 +52,23 @@ public class Usuario {
     public boolean isAdministrador() {
         return false;
     }
+    // Dois usuários são iguais quando têm o mesmo e-mail.
+    @Override
+    public boolean equals(Object obj) {
+        if (this == obj) {
+            return true;
+        }
+        if (obj == null || getClass() != obj.getClass()) {
+            return false;
+        }
+        Usuario outro = (Usuario) obj;
+        return email.equals(outro.email);
+    }
 
+    @Override
+    public int hashCode() {
+        return email.hashCode();
+    }
     @Override
     public String toString() {
         return nome + " (" + email + ")";

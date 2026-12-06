@@ -22,7 +22,6 @@ public class ItemCompra {
         return quantidade;
     }
 
-    void adicionarQuantidade(int quantidade) {
-        this.quantidade += quantidade;
+    public void adicionarQuantidade(int quantidade) {
     }
 }

@@ -1,12 +1,14 @@
 package menus;
 
-import java.math.BigDecimal;
+import java.io.IOException;
+import java.util.List;
 import java.util.Scanner;
 
 import compras.Compra;
 import compras.GerenciadorCompras;
 import produtos.GerenciadorProdutos;
 import produtos.Produto;
+import produtos.ProdutoJaExisteException;
 import usuarios.Autenticacao;
 import usuarios.Usuario;
 
@@ -50,6 +52,7 @@ public class Menu {
                         }
                         break;
                     case 0:
+                        salvarDados();
                         executando = false;
                         break;
                     default:
@@ -91,6 +94,8 @@ public class Menu {
             System.out.println("2. Editar produto");
             System.out.println("3. Excluir produto");
             System.out.println("4. Consultar estoque");
+            System.out.println("5. Pesquisar produto");
+            System.out.println("6. Salvar dados");
             System.out.println("0. Sair da conta");
 
             try {
@@ -106,6 +111,12 @@ public class Menu {
                         break;
                     case 4:
                         listarProdutos();
+                        break;
+                    case 5:
+                        pesquisarProduto();
+                        break;
+                    case 6:
+                        salvarDados();
                         break;
                     case 0:
                         voltar = true;
@@ -160,10 +171,14 @@ public class Menu {
     private void cadastrarProduto() {
         String nome = lerTexto("Nome: ");
         String descricao = lerTexto("Descrição: ");
-        BigDecimal preco = lerDecimal("Preço: ");
+        double preco = lerDecimal("Preço: ");
         int quantidade = lerInteiro("Quantidade inicial: ");
-        Produto produto = produtos.cadastrarProduto(nome, descricao, preco, quantidade);
-        System.out.println("Produto cadastrado: " + produto);
+        try {
+            Produto produto = produtos.cadastrarProduto(nome, descricao, preco, quantidade);
+            System.out.println("Produto cadastrado: " + produto);
+        } catch (ProdutoJaExisteException e) {
+            System.out.println("Erro: " + e.getMessage());
+        }
     }
 
     private void editarProduto() {
@@ -171,7 +186,7 @@ public class Menu {
         int id = lerInteiro("ID do produto a editar: ");
         String nome = lerTexto("Novo nome: ");
         String descricao = lerTexto("Nova descrição: ");
-        BigDecimal preco = lerDecimal("Novo preço: ");
+        double preco = lerDecimal("Novo preço: ");
         int quantidade = lerInteiro("Nova quantidade em estoque: ");
 
         if (produtos.editarProduto(id, nome, descricao, preco, quantidade)) {
@@ -184,9 +199,32 @@ public class Menu {
     private void excluirProduto() {
         listarProdutos();
         int id = lerInteiro("ID do produto a excluir: ");
-        System.out.println(produtos.excluirProduto(id)
-                ? "Produto excluído."
-                : "Produto não encontrado.");
+        if (produtos.excluirProduto(id)) {
+            System.out.println("Produto excluído.");
+        } else {
+            System.out.println("Produto não encontrado.");
+        }
+    }
+
+    private void pesquisarProduto() {
+        String nome = lerTexto("Nome (ou parte do nome) do produto: ");
+        List<Produto> encontrados = produtos.pesquisarPorNome(nome);
+        if (encontrados.isEmpty()) {
+            System.out.println("Nenhum produto encontrado.");
+            return;
+        }
+        for (Produto produto : encontrados) {
+            System.out.println(produto);
+        }
+    }
+
+    private void salvarDados() {
+        try {
+            produtos.salvarProdutos();
+            System.out.println("Dados salvos.");
+        } catch (IOException e) {
+            System.out.println("Erro ao salvar os dados: " + e.getMessage());
+        }
     }
 
     private void listarProdutos() {
@@ -214,11 +252,11 @@ public class Menu {
         }
     }
 
-    private BigDecimal lerDecimal(String mensagem) {
+    private double lerDecimal(String mensagem) {
         while (true) {
             try {
                 String valor = lerTexto(mensagem).replace(",", ".");
-                return new BigDecimal(valor);
+                return Double.parseDouble(valor);
             } catch (NumberFormatException e) {
                 System.out.println("Digite um valor numérico válido.");
             }

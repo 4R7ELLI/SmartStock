@@ -3,19 +3,24 @@ package produtos;
 import java.util.ArrayList;
 import java.util.List;
 
-public class Estoque {
+public class Estoque implements OperacoesEstoque {
     private List<Produto> produtos = new ArrayList<Produto>();
 
-    public void adicionarProduto(Produto produto) {
+    @Override
+    public void adicionarProduto(Produto produto) throws ProdutoJaExisteException {
         if (produto == null) {
             throw new IllegalArgumentException("Produto inválido.");
         }
         if (contemProduto(produto.getId())) {
-            throw new IllegalArgumentException("Já existe produto com esse ID.");
+            throw new ProdutoJaExisteException("Já existe produto com esse ID.");
+        }
+        if (produtos.contains(produto)) {
+            throw new ProdutoJaExisteException("Já existe produto com esse nome.");
         }
         produtos.add(produto);
     }
 
+    @Override
     public Produto buscarProduto(int id) {
         for (Produto produto : produtos) {
             if (produto.getId() == id) {
@@ -25,6 +30,22 @@ public class Estoque {
         return null;
     }
 
+    @Override
+    public List<Produto> pesquisarPorNome(String nome) {
+        List<Produto> resultado = new ArrayList<Produto>();
+        String busca = "";
+        if (nome != null) {
+            busca = nome.trim().toLowerCase();
+        }
+        for (Produto produto : produtos) {
+            if (produto.getNome().toLowerCase().contains(busca)) {
+                resultado.add(produto);
+            }
+        }
+        return resultado;
+    }
+
+    @Override
     public Produto removerProduto(int id) {
         Produto produto = buscarProduto(id);
         if (produto != null) {
@@ -33,6 +54,7 @@ public class Estoque {
         return produto;
     }
 
+    @Override
     public List<Produto> listarProdutos() {
         return new ArrayList<Produto>(produtos);
     }

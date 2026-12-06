@@ -1,7 +1,6 @@
 package compras;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 
 import produtos.GerenciadorProdutos;
@@ -40,16 +39,16 @@ public class GerenciadorCompras {
     }
 
     public List<Compra> listarCompras() {
-        return Collections.unmodifiableList(compras);
+        return new ArrayList<Compra>(compras);
     }
 
     public List<Compra> listarComprasDoCliente(Usuario cliente) {
-        List<Compra> resultado = new ArrayList<>();
+        List<Compra> resultado = new ArrayList<Compra>();
         for (Compra compra : compras) {
             if (compra.getCliente().equals(cliente)) {
                 resultado.add(compra);
             }
         }
-        return Collections.unmodifiableList(resultado);
+        return resultado;
     }
 }
