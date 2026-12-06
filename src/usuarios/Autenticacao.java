@@ -5,16 +5,11 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class Autenticacao {
-    private List<Usuario> usuarios;
+    private List<Usuario> usuarios = new ArrayList<Usuario>();
     private RepositorioUsuarios repositorio;
 
     public Autenticacao() {
         this(new RepositorioUsuarios());
-    }
-
-    public Autenticacao(String nomeAdmin, String emailAdmin, String senhaAdmin) {
-        this();
-        cadastrarAdministrador(nomeAdmin, emailAdmin, senhaAdmin);
     }
 
     public Autenticacao(RepositorioUsuarios repositorio) {
@@ -22,34 +17,36 @@ public class Autenticacao {
             throw new IllegalArgumentException("O repositório é obrigatório.");
         }
         this.repositorio = repositorio;
-        this.usuarios = new ArrayList<Usuario>();
-        this.usuarios.addAll(repositorio.carregar());
+        usuarios.addAll(repositorio.carregar());
     }
 
     public Usuario cadastrarUsuario(String nome, String email, String senha) {
         validarEmailDisponivel(email);
         Usuario usuario = new Usuario(nome, email, senha);
         usuarios.add(usuario);
-        salvarUsuarios();
+        try {
+            salvarUsuarios();
+        } catch (RuntimeException e) {
+            usuarios.remove(usuario);
+            throw e;
+        }
         return usuario;
     }
 
-    public Administrador cadastrarAdministrador(String nome, String email, String senha) {
-        if (email != null) {
-            String emailNormalizado = email.trim().toLowerCase();
-            for (Usuario usuario : usuarios) {
-                if (usuario.isAdministrador()
-                        && usuario.getEmail().equals(emailNormalizado)
-                        && usuario.validarSenha(senha)) {
-                    return (Administrador) usuario;
-                }
-            }
+    public void cadastrarAdministrador(String nome, String email, String senha) {
+        Usuario existente = login(email, senha);
+        if (existente != null && existente.isAdministrador()) {
+            return;
         }
         validarEmailDisponivel(email);
-        Administrador administrador = new Administrador(nome, email, senha);
-        usuarios.add(administrador);
-        salvarUsuarios();
-        return administrador;
+        Administrador admin = new Administrador(nome, email, senha);
+        usuarios.add(admin);
+        try {
+            salvarUsuarios();
+        } catch (RuntimeException e) {
+            usuarios.remove(admin);
+            throw e;
+        }
     }
 
     public Usuario login(String email, String senha) {
@@ -63,10 +60,6 @@ public class Autenticacao {
             }
         }
         return null;
-    }
-
-    public List<Usuario> listarUsuarios() {
-        return new ArrayList<Usuario>(usuarios);
     }
 
     private void validarEmailDisponivel(String email) {

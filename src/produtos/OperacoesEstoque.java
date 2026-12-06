@@ -12,4 +12,8 @@ public interface OperacoesEstoque {
     Produto removerProduto(int id);
 
     List<Produto> listarProdutos();
+
+    boolean contemProduto(int id);
+
+    int gerarId();
 }

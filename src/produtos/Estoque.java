@@ -5,11 +5,12 @@ import java.util.List;
 
 public class Estoque implements OperacoesEstoque {
     private List<Produto> produtos = new ArrayList<Produto>();
+    private int proximoId = 1;
 
     @Override
     public void adicionarProduto(Produto produto) throws ProdutoJaExisteException {
         if (produto == null) {
-            throw new IllegalArgumentException("Produto inválido.");
+            throw new IllegalArgumentException("O produto não pode ser nulo.");
         }
         if (contemProduto(produto.getId())) {
             throw new ProdutoJaExisteException("Já existe produto com esse ID.");
@@ -33,12 +34,12 @@ public class Estoque implements OperacoesEstoque {
     @Override
     public List<Produto> pesquisarPorNome(String nome) {
         List<Produto> resultado = new ArrayList<Produto>();
-        String busca = "";
-        if (nome != null) {
-            busca = nome.trim().toLowerCase();
+        if (nome == null) {
+            return resultado;
         }
+        String termo = nome.trim().toLowerCase();
         for (Produto produto : produtos) {
-            if (produto.getNome().toLowerCase().contains(busca)) {
+            if (produto.getNome().toLowerCase().contains(termo)) {
                 resultado.add(produto);
             }
         }
@@ -59,11 +60,16 @@ public class Estoque implements OperacoesEstoque {
         return new ArrayList<Produto>(produtos);
     }
 
-    public boolean estaVazio() {
-        return produtos.isEmpty();
-    }
-
+    @Override
     public boolean contemProduto(int id) {
         return buscarProduto(id) != null;
+    }
+
+    @Override
+    public int gerarId() {
+        while (contemProduto(proximoId)) {
+            proximoId++;
+        }
+        return proximoId++;
     }
 }

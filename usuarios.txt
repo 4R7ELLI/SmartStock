@@ -1,2 +1,3 @@
 A#Administrador#admin@smartstock.com#admin123
 U#san#san@gmail.com#sann
+U#ariel#arial@gmail.com#ariel

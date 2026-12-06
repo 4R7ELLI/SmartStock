@@ -81,7 +81,10 @@ public class Produto {
     }
 
     public void retirarEstoque(int quantidade) {
-        if (!temEstoque(quantidade)) {
+        if (quantidade <= 0) {
+            throw new IllegalArgumentException("A quantidade deve ser positiva.");
+        }
+        if (quantidade > quantidadeEstoque) {
             throw new IllegalArgumentException("Estoque insuficiente.");
         }
         quantidadeEstoque -= quantidade;
@@ -115,6 +118,6 @@ public class Produto {
     @Override
     public String toString() {
         return "ID: " + id + " | " + nome + " | " + descricao
-                + " | R$ " + preco + " | Estoque: " + quantidadeEstoque;
+                + " | " + String.format("R$ %.2f", preco) + " | Estoque: " + quantidadeEstoque;
     }
 }

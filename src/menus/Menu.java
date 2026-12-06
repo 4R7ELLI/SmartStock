@@ -6,50 +6,44 @@ import java.util.Scanner;
 
 import compras.Compra;
 import compras.GerenciadorCompras;
-import produtos.GerenciadorProdutos;
+import produtos.Estoque;
 import produtos.Produto;
 import produtos.ProdutoJaExisteException;
+import produtos.RepositorioProdutos;
 import usuarios.Autenticacao;
 import usuarios.Usuario;
 
 public class Menu {
     private Scanner scanner;
     private Autenticacao autenticacao;
-    private GerenciadorProdutos produtos;
+    private Estoque estoque;
+    private RepositorioProdutos repositorio;
     private GerenciadorCompras compras;
 
-    public Menu(Scanner scanner, Autenticacao autenticacao,
-                GerenciadorProdutos produtos, GerenciadorCompras compras) {
+    public Menu(Scanner scanner, Autenticacao autenticacao, Estoque estoque,
+                RepositorioProdutos repositorio, GerenciadorCompras compras) {
         this.scanner = scanner;
         this.autenticacao = autenticacao;
-        this.produtos = produtos;
+        this.estoque = estoque;
+        this.repositorio = repositorio;
         this.compras = compras;
     }
 
     public void iniciar() {
         boolean executando = true;
-
         while (executando) {
             System.out.println("\n=== SMARTSTOCK ===");
             System.out.println("1. Cadastrar cliente");
             System.out.println("2. Entrar");
             System.out.println("0. Sair");
-            int opcao = lerInteiro("Opção: ");
 
             try {
-                switch (opcao) {
+                switch (lerInteiro("Opção: ")) {
                     case 1:
                         cadastrarCliente();
                         break;
                     case 2:
-                        Usuario usuario = fazerLogin();
-                        if (usuario != null) {
-                            if (usuario.isAdministrador()) {
-                                menuAdministrador(usuario);
-                            } else {
-                                menuCliente(usuario);
-                            }
-                        }
+                        fazerLogin();
                         break;
                     case 0:
                         salvarDados();
@@ -58,7 +52,7 @@ public class Menu {
                     default:
                         System.out.println("Opção inválida.");
                 }
-            } catch (IllegalArgumentException e) {
+            } catch (IllegalArgumentException | IllegalStateException e) {
                 System.out.println("Erro: " + e.getMessage());
             }
         }
@@ -73,20 +67,24 @@ public class Menu {
         System.out.println("Cadastro realizado.");
     }
 
-    private Usuario fazerLogin() {
+    private void fazerLogin() {
         String email = lerTexto("E-mail: ");
         String senha = lerTexto("Senha: ");
         Usuario usuario = autenticacao.login(email, senha);
 
         if (usuario == null) {
             System.out.println("E-mail ou senha incorretos.");
-        } else {
-            System.out.println("Bem-vindo(a), " + usuario.getNome() + "!");
+            return;
         }
-        return usuario;
+        System.out.println("Bem-vindo(a), " + usuario.getNome() + "!");
+        if (usuario.isAdministrador()) {
+            menuAdministrador();
+        } else {
+            menuCliente(usuario);
+        }
     }
 
-    private void menuAdministrador(Usuario admin) {
+    private void menuAdministrador() {
         boolean voltar = false;
         while (!voltar) {
             System.out.println("\n=== ADMINISTRAÇÃO ===");
@@ -110,10 +108,10 @@ public class Menu {
                         excluirProduto();
                         break;
                     case 4:
-                        listarProdutos();
+                        mostrar(estoque.listarProdutos());
                         break;
                     case 5:
-                        pesquisarProduto();
+                        mostrar(estoque.pesquisarPorNome(lerTexto("Nome do produto: ")));
                         break;
                     case 6:
                         salvarDados();
@@ -124,7 +122,7 @@ public class Menu {
                     default:
                         System.out.println("Opção inválida.");
                 }
-            } catch (IllegalArgumentException e) {
+            } catch (IllegalArgumentException | IllegalStateException e) {
                 System.out.println("Erro: " + e.getMessage());
             }
         }
@@ -142,18 +140,28 @@ public class Menu {
             try {
                 switch (lerInteiro("Opção: ")) {
                     case 1:
-                        listarProdutos();
+                        mostrar(estoque.listarProdutos());
                         break;
                     case 2:
-                        listarProdutos();
+                        List<Produto> disponiveis = estoque.listarProdutos();
+                        if (disponiveis.isEmpty()) {
+                            System.out.println("Nenhum produto encontrado.");
+                            break;
+                        }
+                        mostrar(disponiveis);
                         int id = lerInteiro("ID do produto: ");
                         int quantidade = lerInteiro("Quantidade: ");
                         Compra compra = compras.realizarCompra(cliente, id, quantidade);
-                        System.out.println("Compra realizada. Total: R$ " + compra.getTotal());
+                        System.out.println(String.format("Compra realizada. Total: R$ %.2f", compra.getTotal()));
                         break;
                     case 3:
-                        for (Compra compraCliente : compras.listarComprasDoCliente(cliente)) {
-                            System.out.println(compraCliente);
+                        List<Compra> minhasCompras = compras.listarComprasDoCliente(cliente);
+                        if (minhasCompras.isEmpty()) {
+                            System.out.println("Você ainda não realizou nenhuma compra.");
+                        } else {
+                            for (Compra c : minhasCompras) {
+                                System.out.println(c);
+                            }
                         }
                         break;
                     case 0:
@@ -162,7 +170,7 @@ public class Menu {
                     default:
                         System.out.println("Opção inválida.");
                 }
-            } catch (IllegalArgumentException e) {
+            } catch (IllegalArgumentException | IllegalStateException e) {
                 System.out.println("Erro: " + e.getMessage());
             }
         }
@@ -174,7 +182,8 @@ public class Menu {
         double preco = lerDecimal("Preço: ");
         int quantidade = lerInteiro("Quantidade inicial: ");
         try {
-            Produto produto = produtos.cadastrarProduto(nome, descricao, preco, quantidade);
+            Produto produto = new Produto(estoque.gerarId(), nome, descricao, preco, quantidade);
+            estoque.adicionarProduto(produto);
             System.out.println("Produto cadastrado: " + produto);
         } catch (ProdutoJaExisteException e) {
             System.out.println("Erro: " + e.getMessage());
@@ -182,57 +191,75 @@ public class Menu {
     }
 
     private void editarProduto() {
-        listarProdutos();
-        int id = lerInteiro("ID do produto a editar: ");
-        String nome = lerTexto("Novo nome: ");
-        String descricao = lerTexto("Nova descrição: ");
-        double preco = lerDecimal("Novo preço: ");
-        int quantidade = lerInteiro("Nova quantidade em estoque: ");
-
-        if (produtos.editarProduto(id, nome, descricao, preco, quantidade)) {
-            System.out.println("Produto atualizado.");
-        } else {
-            System.out.println("Produto não encontrado.");
+        List<Produto> produtos = estoque.listarProdutos();
+        if (produtos.isEmpty()) {
+            System.out.println("Nenhum produto encontrado.");
+            return;
         }
+        mostrar(produtos);
+        Produto produto = estoque.buscarProduto(lerInteiro("ID do produto a editar: "));
+        if (produto == null) {
+            System.out.println("Produto não encontrado.");
+            return;
+        }
+
+        String novoNome = lerTexto("Novo nome: ");
+        String novaDescricao = lerTexto("Nova descrição: ");
+        double novoPreco = lerDecimal("Novo preço: ");
+        int novaQuantidade = lerInteiro("Nova quantidade em estoque: ");
+
+        if (novoNome.isEmpty()) {
+            throw new IllegalArgumentException("O nome do produto é obrigatório.");
+        }
+        if (novoPreco <= 0) {
+            throw new IllegalArgumentException("O preço deve ser maior que zero.");
+        }
+        if (novaQuantidade < 0) {
+            throw new IllegalArgumentException("O estoque não pode ser negativo.");
+        }
+        for (Produto existente : produtos) {
+            if (existente.getId() != produto.getId()
+                    && existente.getNome().equalsIgnoreCase(novoNome)) {
+                throw new IllegalArgumentException("Já existe produto com esse nome.");
+            }
+        }
+
+        produto.setNome(novoNome);
+        produto.setDescricao(novaDescricao);
+        produto.setPreco(novoPreco);
+        produto.setQuantidadeEstoque(novaQuantidade);
+        System.out.println("Produto atualizado.");
     }
 
     private void excluirProduto() {
-        listarProdutos();
-        int id = lerInteiro("ID do produto a excluir: ");
-        if (produtos.excluirProduto(id)) {
+        List<Produto> produtos = estoque.listarProdutos();
+        if (produtos.isEmpty()) {
+            System.out.println("Nenhum produto encontrado.");
+            return;
+        }
+        mostrar(produtos);
+        if (estoque.removerProduto(lerInteiro("ID do produto a excluir: ")) != null) {
             System.out.println("Produto excluído.");
         } else {
             System.out.println("Produto não encontrado.");
         }
     }
 
-    private void pesquisarProduto() {
-        String nome = lerTexto("Nome (ou parte do nome) do produto: ");
-        List<Produto> encontrados = produtos.pesquisarPorNome(nome);
-        if (encontrados.isEmpty()) {
-            System.out.println("Nenhum produto encontrado.");
-            return;
-        }
-        for (Produto produto : encontrados) {
-            System.out.println(produto);
-        }
-    }
-
     private void salvarDados() {
         try {
-            produtos.salvarProdutos();
+            repositorio.salvar(estoque.listarProdutos());
             System.out.println("Dados salvos.");
         } catch (IOException e) {
             System.out.println("Erro ao salvar os dados: " + e.getMessage());
         }
     }
 
-    private void listarProdutos() {
-        if (produtos.listarProdutos().isEmpty()) {
-            System.out.println("Nenhum produto cadastrado.");
+    private void mostrar(List<Produto> lista) {
+        if (lista.isEmpty()) {
+            System.out.println("Nenhum produto encontrado.");
             return;
         }
-        for (Produto produto : produtos.listarProdutos()) {
+        for (Produto produto : lista) {
             System.out.println(produto);
         }
     }
@@ -255,8 +282,7 @@ public class Menu {
     private double lerDecimal(String mensagem) {
         while (true) {
             try {
-                String valor = lerTexto(mensagem).replace(",", ".");
-                return Double.parseDouble(valor);
+                return Double.parseDouble(lerTexto(mensagem).replace(",", "."));
             } catch (NumberFormatException e) {
                 System.out.println("Digite um valor numérico válido.");
             }

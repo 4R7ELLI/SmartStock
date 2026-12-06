@@ -19,6 +19,9 @@ public class Usuario {
         if (nome == null || nome.trim().isEmpty()) {
             throw new IllegalArgumentException("O nome é obrigatório.");
         }
+        if (contemCaractereInvalido(nome)) {
+            throw new IllegalArgumentException("O nome não pode conter '#' ou quebras de linha.");
+        }
         this.nome = nome.trim();
     }
 
@@ -27,11 +30,16 @@ public class Usuario {
     }
 
     public void setEmail(String email) {
-        if (email == null || !email.contains("@") || !email.contains(".")
-                || email.contains(" ")) {
+        if (email == null) {
             throw new IllegalArgumentException("Informe um e-mail válido.");
         }
-        this.email = email.trim().toLowerCase();
+        String emailNormalizado = email.trim().toLowerCase();
+        if (emailNormalizado.isEmpty() || !emailNormalizado.contains("@")
+                || !emailNormalizado.contains(".") || emailNormalizado.contains(" ")
+                || contemCaractereInvalido(emailNormalizado)) {
+            throw new IllegalArgumentException("Informe um e-mail válido.");
+        }
+        this.email = emailNormalizado;
     }
 
     public String getSenha() {
@@ -39,10 +47,17 @@ public class Usuario {
     }
 
     public void setSenha(String senha) {
-        if (senha == null || senha.length() < 4) {
+        if (senha == null || senha.trim().length() < 4) {
             throw new IllegalArgumentException("A senha deve ter pelo menos 4 caracteres.");
         }
+        if (contemCaractereInvalido(senha)) {
+            throw new IllegalArgumentException("A senha não pode conter '#' ou quebras de linha.");
+        }
         this.senha = senha;
+    }
+
+    private boolean contemCaractereInvalido(String valor) {
+        return valor.contains("#") || valor.contains("\n") || valor.contains("\r");
     }
 
     public boolean validarSenha(String senha) {
@@ -52,13 +67,14 @@ public class Usuario {
     public boolean isAdministrador() {
         return false;
     }
+
     // Dois usuários são iguais quando têm o mesmo e-mail.
     @Override
     public boolean equals(Object obj) {
         if (this == obj) {
             return true;
         }
-        if (obj == null || getClass() != obj.getClass()) {
+        if (!(obj instanceof Usuario)) {
             return false;
         }
         Usuario outro = (Usuario) obj;
@@ -69,6 +85,7 @@ public class Usuario {
     public int hashCode() {
         return email.hashCode();
     }
+
     @Override
     public String toString() {
         return nome + " (" + email + ")";

@@ -1,42 +1,31 @@
 package compras;
 
-import java.util.ArrayList;
-import java.util.List;
-
 import produtos.Produto;
 import usuarios.Usuario;
 
 public class Compra {
     private int id;
     private Usuario cliente;
-    // Composição: os itens pertencem à compra e são criados por ela.
-    private List<ItemCompra> itens = new ArrayList<ItemCompra>();
-    private double total = 0;
+    private Produto produto;
+    private int quantidade;
+    private double precoUnitario;
 
-    public Compra(int id, Usuario cliente) {
+    public Compra(int id, Usuario cliente, Produto produto, int quantidade) {
         if (id <= 0) {
             throw new IllegalArgumentException("O ID da compra deve ser positivo.");
         }
         if (cliente == null || cliente.isAdministrador()) {
             throw new IllegalArgumentException("A compra deve pertencer a um cliente.");
         }
+        if (produto == null) {
+            throw new IllegalArgumentException("O produto é obrigatório.");
+        }
+        produto.retirarEstoque(quantidade);
         this.id = id;
         this.cliente = cliente;
-    }
-
-    public void adicionarItem(Produto produto, int quantidade) {
-        if (produto == null || quantidade <= 0) {
-            throw new IllegalArgumentException("Produto e quantidade devem ser válidos.");
-        }
-
-        produto.retirarEstoque(quantidade);
-        ItemCompra itemExistente = buscarItem(produto);
-        if (itemExistente == null) {
-            itens.add(new ItemCompra(produto, quantidade));
-        } else {
-            itemExistente.adicionarQuantidade(quantidade);
-        }
-        total = total + produto.getPreco() * quantidade;
+        this.produto = produto;
+        this.quantidade = quantidade;
+        this.precoUnitario = produto.getPreco();
     }
 
     public int getId() {
@@ -47,26 +36,26 @@ public class Compra {
         return cliente;
     }
 
-    public List<ItemCompra> getItens() {
-        return new ArrayList<ItemCompra>(itens);
+    public Produto getProduto() {
+        return produto;
     }
 
-    private ItemCompra buscarItem(Produto produto) {
-        for (ItemCompra item : itens) {
-            if (item.getProduto().equals(produto)) {
-                return item;
-            }
-        }
-        return null;
+    public int getQuantidade() {
+        return quantidade;
+    }
+
+    public double getPrecoUnitario() {
+        return precoUnitario;
     }
 
     public double getTotal() {
-        return Math.round(total * 100) / 100.0;
+        return Math.round(precoUnitario * quantidade * 100) / 100.0;
     }
 
     @Override
     public String toString() {
-        return "Compra #" + id + " | Cliente: " + cliente.getNome()
-                + " | Total: R$ " + getTotal();
+        return "Compra #" + id + " | Cliente: " + cliente.getNome() + " | "
+                + produto.getNome() + " x" + quantidade
+                + " | Total: " + String.format("R$ %.2f", getTotal());
     }
 }
