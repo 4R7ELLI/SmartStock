@@ -2,11 +2,10 @@ package produtos;
 
 import java.io.BufferedReader;
 import java.io.BufferedWriter;
+import java.io.File;
+import java.io.FileReader;
+import java.io.FileWriter;
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -27,12 +26,12 @@ public class RepositorioProdutos {
 
     public List<Produto> carregar() {
         List<Produto> produtos = new ArrayList<Produto>();
-        Path arquivo = Paths.get(caminho);
-        if (!Files.exists(arquivo)) {
+        File arquivo = new File(caminho);
+        if (!arquivo.exists()) {
             // Primeira execução: o arquivo ainda não existe.
             return produtos;
         }
-        try (BufferedReader leitor = Files.newBufferedReader(arquivo, StandardCharsets.UTF_8)) {
+        try (BufferedReader leitor = new BufferedReader(new FileReader(arquivo))) {
             String linha;
             while ((linha = leitor.readLine()) != null) {
                 if (linha.trim().isEmpty()) {
@@ -71,8 +70,7 @@ public class RepositorioProdutos {
     }
 
     public void salvar(List<Produto> produtos) throws IOException {
-        Path arquivo = Paths.get(caminho);
-        try (BufferedWriter escritor = Files.newBufferedWriter(arquivo, StandardCharsets.UTF_8)) {
+        try (BufferedWriter escritor = new BufferedWriter(new FileWriter(caminho))) {
             for (Produto produto : produtos) {
                 escritor.write(produto.getId() + "#"
                         + produto.getNome() + "#"
